@@ -44,6 +44,20 @@ if __name__ == "__main__":
     # for instance in instances:
     #     print(instance.state)
 
+    # Homework
+    # python ec2.py
+    # List all the ec2 computer ids, type and their state
+    # Example:
+    # 1. t2.micro (i-06d82e42d46fed971) - Running
+    # 2. t2.micro (i-0c5800ab649371e2c) - Stopped
+    # Choose a machine to change state (from running to stopped, or from stopped to running): 1
+    # 
+    # python ec2.py --list
+    # Only print the list of states, without waiting for user input, and exit
+    #
+    # python ec2.py --stop i-06d82e42d46fed971 i-0c5800ab649371e2c
+    # python ec2.py --start i-06d82e42d46fed971 i-0c5800ab649371e2c
+
     instances = get_ec2_instances(ec2)
     result = get_running_instances(instances)
     print(result)
