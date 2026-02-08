@@ -1,10 +1,16 @@
+import json
 import boto3
 from dotenv import load_dotenv
+from argparse import ArgumentParser
 
 load_dotenv()
 
 def get_ec2_instances(ec2) -> list[dict]:
-    response = ec2.describe_instances()
+    if ec2 is None:
+        with open("ec2.json") as f:
+            response = json.load(f)
+    else:
+        response = ec2.describe_instances()
     instances = []
     for res in response["Reservations"]:
         for instance in res["Instances"]:
@@ -35,35 +41,59 @@ def get_running_instances(instances: list[dict]) -> dict:
             # result["running"] = result["running"] + 1
     return result
 
-if __name__ == "__main__":
-    ec2 = boto3.client("ec2")
-    
-    # Example - use resources instead of the low level client
-    # ec2 = boto3.resource("ec2")
-    # instances = ec2.instances.all()
-    # for instance in instances:
-    #     print(instance.state)
+def print_all_instances(instances: list[dict]):
+    for number, instance in enumerate(instances):
+        instance_type = instance["InstanceType"]
+        instance_id = instance["InstanceId"]
+        state = instance["State"]["Name"].capitalize()
+        entry = f"{number + 1}. {instance_type} ({instance_id}) - {state}"
+        print(entry)
 
-    # Homework
+def flip_instance_state(instance: dict):
+    if instance["State"]["Name"] == "running":
+        print("Stopping instance")
+    else:
+        print("Starting instance")
+
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser()
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--start", nargs="+")
+    parser.add_argument("--stop", nargs="+")
+    args = parser.parse_args()
+
+    ec2 = boto3.client("ec2")
+
     # python ec2.py
     # List all the ec2 computer ids, type and their state
     # Example:
     # 1. t2.micro (i-06d82e42d46fed971) - Running
     # 2. t2.micro (i-0c5800ab649371e2c) - Stopped
     # Choose a machine to change state (from running to stopped, or from stopped to running): 1
-    # 
-    # python ec2.py --list
-    # Only print the list of states, without waiting for user input, and exit
-    #
-    # python ec2.py --stop i-06d82e42d46fed971 i-0c5800ab649371e2c
-    # python ec2.py --start i-06d82e42d46fed971 i-0c5800ab649371e2c
-
     instances = get_ec2_instances(ec2)
-    result = get_running_instances(instances)
-    print(result)
+    running = get_running_instances(instances)
+    print(running)
+    print_all_instances(instances)
+    if not args.list:
+        # python ec2.py --list
+        # Only print the list of states, without waiting for user input, and exit
+        while True:
+            user_choice = input("Choose a machine to change state (running=>stopped, or stopped=>running): ")
+            try:
+                user_choice = int(user_choice)
+                if user_choice > len(instances) or user_choice <= 0:
+                    print("The number you selected out of range")
+                else:
+                    break
+            except ValueError:
+                print("Please enter only numbers")
+        flip_instance_state(instances[user_choice - 1])
 
-    stop_instances(ec2, ["i-06d82e42d46fed971"])
-    start_instances(ec2, ["i-0c5800ab649371e2c"])
-
-    result = get_running_instances(instances)
-    print(result)
+    # python ec2.py --start i-06d82e42d46fed971 i-0c5800ab649371e2c
+    if args.start:
+        start_instances(ec2, args.start)
+    # python ec2.py --stop i-06d82e42d46fed971 i-0c5800ab649371e2c
+    if args.stop:
+        stop_instances(ec2, args.stop)
