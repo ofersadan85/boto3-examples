@@ -3,6 +3,12 @@ import boto3
 from dotenv import load_dotenv
 from argparse import ArgumentParser
 
+# Homework
+# Add pydantic (latest version) to requirements.txt
+# Create Ec2Instance pydantic model (class) with all the fields we care about
+# Replace (almost) all `print` with logging
+# Logging must be both to a file and to stdout, both with different levels
+
 load_dotenv()
 
 def get_ec2_instances(ec2) -> list[dict]:
